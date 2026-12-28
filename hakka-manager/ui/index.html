@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hakka Manager</title>
+<style>
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; background: #141312; color: #ece8e1; font: 16px/1.4 Roboto, sans-serif; overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; background: none; border: 0; border-radius: 6px; }
+button { min-height: 44px; padding: 0 14px; font-weight: 500; white-space: nowrap; }
+button:active { opacity: .6; }
+button:disabled { opacity: .35; }
+:focus { outline: none; }
+.keys :focus { outline: 2px solid #ece8e1; outline-offset: 2px; }
+[hidden] { display: none !important; }
+main { flex: 1; min-height: 0; overflow-y: auto; }
+section { max-width: 960px; margin: 0 auto; padding: 24px 20px 32px; }
+h1 { font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -.4px; }
+h2 { margin: 32px 0 4px; font-size: 14px; font-weight: 500; color: #9c958b; }
+p, .note { color: #9c958b; font-size: 14px; }
+.line { display: flex; align-items: center; min-height: 64px; padding: 10px 0; border-bottom: 1px solid #2b2826; }
+.plan { border: 0; padding-bottom: 0; }
+.body { flex: 1; min-width: 0; margin-right: 12px; }
+.name { font-weight: 500; }
+.path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat { margin-right: 4px; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
+.main { background: #ece8e1; color: #141312; }
+.warm { color: #ef7561; }
+.wide { width: 100%; margin-top: 20px; min-height: 50px; }
+.switch { flex: none; position: relative; width: 50px; min-height: 30px; padding: 0; border-radius: 15px; background: #3a3633; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: #ece8e1; transition: transform .15s; }
+.switch[aria-checked=true] { background: #d1442f; }
+.switch[aria-checked=true]::after { transform: translateX(20px); }
+.field { display: flex; margin-top: 8px; }
+.field button { margin-left: 8px; }
+input[type=text], select, textarea { flex: 1; width: 100%; min-width: 0; height: 48px; padding: 0 12px; background: #211f1d; border: 1px solid #3a3633; }
+textarea { display: block; height: 160px; margin-top: 8px; padding: 12px; font: 14px/1.5 monospace; resize: vertical; }
+select option { background: #211f1d; }
+.count { margin-top: 24px; font-size: 64px; line-height: 1; font-weight: 700; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+input[type=range] { -webkit-appearance: none; width: 100%; height: 44px; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: #3a3633; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -12px; border-radius: 50%; background: #d1442f; }
+.ends { display: flex; justify-content: space-between; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-gap: 12px; margin-top: 12px; }
+.grid .line { grid-column: 1 / -1; }
+.card { min-width: 0; background: #211f1d; border-radius: 10px; overflow: hidden; }
+.view { position: relative; display: block; width: 100%; padding: 0 0 56.25%; background: #0b0a0a; border-radius: 0; }
+.tall .view { padding-bottom: 133%; }
+.view:disabled { opacity: 1; }
+.view img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
+.view span { position: absolute; top: 50%; left: 0; width: 100%; margin-top: -11px; text-align: center; color: #9c958b; font-size: 14px; font-weight: 400; }
+.view .stat { top: auto; bottom: 8px; left: 8px; width: auto; margin: 0; padding: 2px 8px; background: rgba(20, 19, 18, .8); border-radius: 6px; color: #ece8e1; font-size: 12px; }
+.view .stat:empty { display: none; }
+.foot { display: flex; align-items: center; padding: 2px 0 2px 12px; }
+.foot .name { flex: 1; min-width: 0; }
+.foot button { padding: 0 12px; }
+.choice { display: flex; flex: none; padding: 3px; background: #211f1d; border-radius: 8px; }
+.choice button { min-height: 38px; color: #9c958b; }
+.choice button[aria-pressed=true] { background: #3a3633; color: #ece8e1; }
+#status { display: flex; align-items: center; min-height: 48px; padding: 4px 8px 4px 20px; background: #211f1d; font-size: 14px; }
+#status span { flex: 1; min-width: 0; padding: 6px 0; word-wrap: break-word; }
+#bar { height: 2px; background: #d1442f; width: 0; transition: width .2s; }
+nav { display: flex; border-top: 1px solid #2b2826; }
+nav button { flex: 1; min-width: 0; min-height: 56px; padding: 0 4px; color: #9c958b; border-radius: 0; }
+nav button[aria-current=page] { color: #ece8e1; box-shadow: inset 0 2px #d1442f; }
+#gate { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 420px; margin: 0 auto; padding: 24px; overflow-y: auto; }
+#gate p { margin-top: 8px; }
+@media (max-width: 399px) { nav button { font-size: 14px; } }
+@media (max-width: 339px) {
+  nav button { padding: 0 1px; font-size: 12px; }
+  section { padding: 16px 12px 24px; }
+  button { padding: 0 10px; }
+  .stat { font-size: 12px; }
+}
+@media (min-width: 840px) {
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-column-gap: 40px; }
+}
+@media (min-width: 600px) {
+  .grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .grid.tall { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+}
+@media (min-width: 600px) and (orientation: landscape), (min-width: 840px) {
+  #page { flex-direction: row !important; }
+  nav { order: -1; flex-direction: column; width: 132px; padding-top: 16px; border-top: 0; border-right: 1px solid #2b2826; }
+  nav button { flex: none; min-height: 48px; padding: 0 20px; text-align: left; }
+  nav button[aria-current=page] { box-shadow: inset 2px 0 #d1442f; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="gate">
+  <h1>Hakka Manager</h1>
+  <p id="gate_text">Waiting for root access. Allow it if your phone asks.</p>
+  <button id="retry" class="main wide" hidden>Try again</button>
+</div>
+<div id="page" style="flex:1;min-height:0;display:flex;flex-direction:column" hidden>
+  <main>
+    <section id="instances">
+      <div class="top"><h1>Instances</h1><span id="memory" class="note"></span></div>
+      <div class="line">
+        <div class="body"><div class="name">Headless</div><p id="headless_note"></p></div>
+        <button id="headless" class="switch" role="switch" aria-label="Headless"></button>
+      </div>
+      <div class="top" style="margin:20px 0 0"><span id="summary" class="note"></span><button id="all" class="warm" style="padding-right:0"></button></div>
+      <div id="list" class="grid"></div>
+    </section>
+    <section id="rejoin" hidden>
+      <div class="top"><h1>Rejoin</h1><span id="next" class="note"></span></div>
+      <div class="line">
+        <div class="body"><div class="name">Auto rejoin</div><p>Joins again when an app closes, disconnects or leaves the game.</p></div>
+        <button id="rejoin_on" class="switch" role="switch" aria-label="Auto rejoin"></button>
+      </div>
+      <h2 id="link_label">Game</h2>
+      <p>A game ID, a game link or a private server link. Every app joins this one.</p>
+      <div class="field"><input id="link" type="text" aria-labelledby="link_label" placeholder="Game ID or link" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"><button id="link_save" class="main">Save</button></div>
+      <div class="line plan" style="margin-top:20px">
+        <div class="body"><div class="name">Scheduled restart</div><p>Closes every app, opens it and joins again <span id="hours_text"></span>.</p></div>
+        <button id="restart_on" class="switch" role="switch" aria-label="Scheduled restart"></button>
+      </div>
+      <input id="hours" type="range" min="1" max="24" aria-label="Hours between restarts">
+      <div class="ends note"><span>1 hour</span><span>24 hours</span></div>
+      <div class="line plan" style="margin-top:12px">
+        <div class="body"><div class="name">Rest time</div><p>Keeps every app closed for <span id="rest_text"></span> at each scheduled restart.</p></div>
+        <button id="rest_on" class="switch" role="switch" aria-label="Rest time"></button>
+      </div>
+      <input id="rest_minutes" type="range" min="0" max="720" step="5" aria-label="Minutes of rest">
+      <div class="ends note"><span>0 min</span><span>720 min</span></div>
+    </section>
+    <section id="clone" hidden>
+      <h1>Clone</h1>
+      <p>Each clone keeps its own login and data.</p>
+      <h2 id="source_label">Copy from</h2>
+      <div class="field"><select id="source" aria-labelledby="source_label"></select></div>
+      <div id="count_text" class="count">1</div>
+      <input id="count" type="range" min="1" max="20" value="1" aria-label="Number of clones">
+      <div class="ends note"><span>1</span><span>20</span></div>
+      <button id="make" class="main wide"></button>
+      <h2 id="made_title">Your clones</h2>
+      <div id="made" class="pair"></div>
+    </section>
+    <section id="scripts" hidden>
+      <h1>Scripts</h1>
+      <p id="scripts_note"></p>
+      <h2 id="account_label">Username</h2>
+      <p>Leave it empty to run the script on every account.</p>
+      <div class="field"><input id="account" type="text" list="accounts" maxlength="20" placeholder="Every account" aria-labelledby="account_label" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"><datalist id="accounts"></datalist></div>
+      <h2 id="script_label">Script</h2>
+      <textarea id="script" aria-labelledby="script_label" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+      <button id="script_save" class="main wide">Save script</button>
+      <h2 id="saved_title">Saved scripts</h2>
+      <div id="saved" class="pair"></div>
+    </section>
+    <section id="settings" hidden>
+      <h1>Settings</h1>
+      <h2 id="prefix_label">Package prefix</h2>
+      <p>Finds every app that starts with this. Clones use it with a number added.</p>
+      <div class="field"><input id="prefix" type="text" aria-labelledby="prefix_label" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"><button id="prefix_save" class="main">Save</button></div>
+      <h2 id="add_label">Add a package</h2>
+      <div class="field"><input id="add" type="text" aria-labelledby="add_label" placeholder="com.example.roblox" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"><button id="add_save" class="main">Add</button></div>
+      <div id="added"></div>
+      <div class="line" style="margin-top:20px">
+        <div class="body name" id="screen_label">Screen</div>
+        <div class="choice" role="group" aria-labelledby="screen_label"><button id="portrait">Portrait</button><button id="landscape">Landscape</button></div>
+      </div>
+      <h2 id="webhook_label">Discord report</h2>
+      <p>Sends a screenshot, CPU and RAM use, and the status of every app. Works while Hakka Manager is running.</p>
+      <div class="field"><input id="webhook" type="text" aria-labelledby="webhook_label" placeholder="Webhook link" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+      <div class="field"><select id="minutes" aria-label="How often"><option value="1">Every minute</option><option value="5">Every 5 minutes</option><option value="10">Every 10 minutes</option><option value="15">Every 15 minutes</option><option value="30">Every 30 minutes</option><option value="60">Every hour</option></select><button id="webhook_save" class="main">Save</button></div>
+      <div class="top" style="margin:4px 0 0"><span id="report_note" class="note"></span><button id="report" class="warm" style="padding-right:0">Send now</button></div>
+      <div class="top" style="margin:20px 0 0"><h2 style="margin:0">Executors</h2><button id="scan" class="warm" style="padding-right:0">Scan again</button></div>
+      <div id="executors"></div>
+    </section>
+  </main>
+  <nav>
+    <button data-tab="instances" aria-current="page">Instances</button>
+    <button data-tab="rejoin">Rejoin</button>
+    <button data-tab="clone">Clone</button>
+    <button data-tab="scripts">Scripts</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+</div>
+<div id="status" role="status" hidden><span id="status_text"></span><button id="status_close">Close</button></div>
+<div id="bar"></div>
+<script>
+var token = location.hash.slice(1);
+var state = null;
+var shown = {};
+var stats = {};
+var views = {};
+var pictures = {};
+var busy = 0;
+var queue = Promise.resolve();
+var notice = "";
+var seen_error = "";
+
+function find(id) { return document.getElementById(id); }
+
+function make(tag, style, text) {
+  var item = document.createElement(tag);
+  if (style) item.className = style;
+  if (text) item.textContent = text;
+  return item;
+}
+
+function size(bytes) {
+  return bytes >= 1e9 ? (bytes / 1073741824).toFixed(1) + " GB" : Math.round(bytes / 1048576) + " MB";
+}
+
+function title(item) {
+  if (item.clone) return "Clone " + item.name.match(/\d*$/)[0];
+  return item.name === "com.roblox.client" ? "Roblox" : item.name.split(".").pop();
+}
+
+function send(body) {
+  return fetch("/api", { method: "POST", headers: { token: token }, body: JSON.stringify(body) }).then(function (reply) {
+    return reply.json();
+  });
+}
+
+function act(body) {
+  busy += 1;
+  queue = queue.then(function () {
+    if (body.action === "clone" || body.action === "start" || body.action === "report") notice = seen_error = "";
+    return send(body);
+  }).catch(function () {
+    return { root: false };
+  }).then(function (reply) {
+    busy -= 1;
+    return receive(reply);
+  });
+  return queue;
+}
+
+function receive(reply) {
+  if (reply.root === false) {
+    state = null;
+    find("page").hidden = true;
+    find("gate").hidden = find("retry").hidden = false;
+    find("gate_text").textContent = "Root access is off. Allow Hakka Manager in your root app, then try again.";
+    return false;
+  }
+  if (reply.error) {
+    notice = reply.error;
+    if (state) draw();
+    else {
+      find("retry").hidden = false;
+      find("gate_text").textContent = reply.error;
+    }
+    return false;
+  }
+  state = reply;
+  find("gate").hidden = true;
+  find("page").hidden = false;
+  draw();
+  return true;
+}
+
+function fresh(id, value) {
+  var text = JSON.stringify(value);
+  if (shown[id] === text) return false;
+  shown[id] = text;
+  find(id).textContent = "";
+  return true;
+}
+
+function row(target, name, path, buttons) {
+  var line = make("div", "line");
+  var body = make("div", "body");
+  body.appendChild(make("div", "name path", name));
+  body.appendChild(make("div", "note path", path));
+  line.appendChild(body);
+  buttons.forEach(function (button) { line.appendChild(button); });
+  find(target).appendChild(line);
+}
+
+function button(text, style, action) {
+  var item = make("button", style, text);
+  item.onclick = function () { action(item); };
+  return item;
+}
+
+function confirm_button(text, question, action) {
+  var item = button(text, "", function () {
+    if (item.className) return action();
+    item.className = "warm";
+    item.textContent = question;
+    setTimeout(function () { item.className = ""; item.textContent = text; }, 4000);
+  });
+  return item;
+}
+
+function fill(id, value) {
+  if (document.activeElement === find(id) || shown[id] === value) return;
+  find(id).value = shown[id] = value;
+}
+
+function span(minutes) {
+  var hours = Math.floor(minutes / 60);
+  var rest = minutes % 60;
+  return (hours ? hours + " h" : "") + (hours && rest ? " " : "") + (rest || !hours ? rest + " min" : "");
+}
+
+function plan() {
+  var hours = Number(find("hours").value);
+  find("hours_text").textContent = hours === 1 ? "every hour" : "every " + hours + " hours";
+  find("rest_text").textContent = span(Number(find("rest_minutes").value));
+}
+
+function save_rejoin(changes) {
+  var body = { action: "rejoin", name: find("link").value.trim(), hours: Number(find("hours").value), rest_minutes: Number(find("rest_minutes").value) };
+  ["rejoin", "restart", "rest"].forEach(function (key) { body[key] = key in changes ? changes[key] : state.settings[key]; });
+  return act(body);
+}
+
+function draw() {
+  var packages = state.packages;
+  var settings = state.settings;
+  var job = state.job;
+  var running = packages.filter(function (item) { return item.running; });
+  var clones = packages.filter(function (item) { return item.clone; });
+  var ready = state.executors.length;
+
+  find("memory").textContent = size(state.memory.total - state.memory.free) + " of " + size(state.memory.total) + " used";
+  find("headless").setAttribute("aria-checked", settings.headless);
+  find("landscape").setAttribute("aria-pressed", settings.landscape);
+  find("portrait").setAttribute("aria-pressed", !settings.landscape);
+  find("list").className = settings.landscape ? "grid" : "grid tall";
+  find("headless_note").textContent = ready
+    ? "Draws one frame a second. Game speed stays the same. Applies on the next join."
+    : "Needs an executor. No autoexec folder was found.";
+  var resting = state.resting !== null;
+  var timing = resting ? "Resting, " + span(Math.ceil(state.resting / 60)) + " left" : "";
+  find("summary").textContent = timing || running.length + " of " + packages.length + " running";
+  find("next").textContent = timing || (state.next === null ? "" : "Restarts in " + span(Math.ceil(state.next / 60)));
+  find("rejoin_on").setAttribute("aria-checked", settings.rejoin);
+  find("restart_on").setAttribute("aria-checked", settings.restart);
+  find("rest_on").setAttribute("aria-checked", settings.rest);
+  find("rest_on").disabled = !settings.restart;
+  fill("link", settings.link);
+  fill("hours", String(settings.hours));
+  fill("rest_minutes", String(settings.rest_minutes));
+  plan();
+  find("all").textContent = running.length || resting ? "Stop all" : "Start all";
+  find("all").disabled = !packages.length || job.active;
+
+  if (fresh("list", packages.map(function (item) { return [item.name, item.running, item.clone]; }).concat(job.active))) {
+    stats = {};
+    views = {};
+    packages.forEach(function (item) {
+      if (!item.running) delete pictures[item.name];
+      var card = make("div", "card");
+      var view = button("", "view", function () { act({ action: "open", name: item.name }); });
+      var foot = make("div", "foot");
+      var stat = make("span", "stat");
+      var toggle = button(item.running ? "Stop" : "Start", item.running ? "" : "warm", function () {
+        act({ action: item.running ? "stop" : "start", names: [item.name] });
+      });
+      toggle.disabled = view.disabled = job.active;
+      view.disabled = view.disabled || !item.running;
+      toggle.setAttribute("aria-label", toggle.textContent + " " + title(item));
+      view.setAttribute("aria-label", "Open " + title(item));
+      view.appendChild(make("span", "", item.running ? "Waiting for picture" : "Off"));
+      view.appendChild(stat);
+      stats[item.name] = stat;
+      views[item.name] = view;
+      foot.appendChild(make("div", "name path", title(item)));
+      foot.appendChild(toggle);
+      card.appendChild(view);
+      card.appendChild(foot);
+      find("list").appendChild(card);
+      paint(item.name);
+    });
+    if (!packages.length) find("list").appendChild(make("p", "line", "Roblox was not found. Install it, or add your package in Settings."));
+  }
+  packages.forEach(function (item) {
+    stats[item.name].textContent = item.running ? size(item.memory) + ", " + item.cpu + "%" : "";
+  });
+
+  var chosen = find("source").value;
+  if (fresh("source", packages.filter(function (item) { return !item.clone; }).map(function (item) { return item.name; }))) {
+    packages.forEach(function (item) {
+      if (!item.clone) find("source").appendChild(make("option", "", item.name));
+      if (item.name === chosen && !item.clone) find("source").value = chosen;
+    });
+  }
+  count();
+
+  find("made_title").hidden = !clones.length;
+  if (fresh("made", clones.map(function (item) { return item.name; }).concat(job.active))) {
+    clones.forEach(function (item) {
+      var remove = confirm_button("Remove", "Delete its data?", function () { act({ action: "remove", name: item.name }); });
+      remove.style.paddingRight = "0";
+      remove.disabled = job.active;
+      row("made", title(item), item.name, [remove]);
+    });
+  }
+
+  var added = settings.added.map(function (name) {
+    return [name, packages.some(function (item) { return item.name === name; })];
+  });
+  if (fresh("added", added)) {
+    added.forEach(function (entry) {
+      var name = entry[0];
+      var installed = entry[1];
+      row("added", name, installed ? "Installed" : "Not installed", [button("Remove", "", function () { act({ action: "forget", name: name }); })]);
+    });
+  }
+  fill("prefix", settings.prefix);
+  fill("webhook", settings.webhook);
+  fill("minutes", String(settings.minutes));
+  find("report_note").textContent = state.report;
+  find("report").disabled = !settings.webhook || job.active;
+
+  var scripts = Object.keys(settings.scripts);
+  find("scripts_note").textContent = ready
+    ? "Added to the autoexec folder of every executor found. Runs on the next join."
+    : "Needs an executor. No autoexec folder was found.";
+  find("saved_title").hidden = !scripts.length;
+  if (fresh("accounts", packages.map(function (item) { return item.account; }).filter(Boolean))) {
+    packages.forEach(function (item) {
+      if (item.account) find("accounts").appendChild(make("option")).value = item.account;
+    });
+  }
+  if (fresh("saved", settings.scripts)) {
+    scripts.forEach(function (name) {
+      var text = settings.scripts[name];
+      var edit = button("Edit", "", function () {
+        find("account").value = name;
+        find("script").value = text;
+        find("script").focus();
+      });
+      row("saved", name || "Every account", text.trim().split("\n")[0], [
+        edit, confirm_button("Remove", "Delete it?", function () { act({ action: "script", name: name, text: "" }); })
+      ]);
+    });
+  }
+  if (fresh("executors", state.executors)) {
+    state.executors.forEach(function (item) {
+      row("executors", item.name, item.path, [make("span", "stat", item.active ? "Script added" : "Found")]);
+    });
+    if (!ready) find("executors").appendChild(make("p", "line", "None found. Open your executor once, then scan again."));
+  }
+
+  if (job.active) seen_error = "";
+  if (!job.active && job.error && job.error !== seen_error) notice = seen_error = job.error;
+  find("status").hidden = !job.active && !notice;
+  find("status_text").textContent = job.active ? job.text : notice;
+  find("status_close").hidden = job.active;
+  find("bar").style.width = job.active ? 100 * job.done / job.total + "%" : "0";
+}
+
+function paint(name) {
+  var view = views[name];
+  if (!view || !pictures[name]) return;
+  var image = view.querySelector("img") || view.insertBefore(make("img"), view.lastChild);
+  image.alt = "";
+  image.src = "data:image/jpeg;base64," + pictures[name];
+}
+
+function watch() {
+  var live = state && !busy && !document.hidden && !find("instances").hidden;
+  if (!live || !state.packages.some(function (item) { return item.running; })) return setTimeout(watch, 1000);
+  send({ action: "pictures" }).then(function (reply) {
+    Object.keys(reply.pictures || {}).forEach(function (name) {
+      pictures[name] = reply.pictures[name];
+      paint(name);
+    });
+  }).catch(function () {}).then(function () { setTimeout(watch, 1000); });
+}
+
+function count() {
+  var value = Number(find("count").value);
+  find("count_text").textContent = value;
+  find("make").textContent = value === 1 ? "Make 1 clone" : "Make " + value + " clones";
+  find("make").disabled = !state || state.job.active || !find("source").value;
+}
+
+function poll() {
+  var wait = state && state.job.active ? 700 : 2500;
+  if (document.hidden || !state || busy) return setTimeout(poll, wait);
+  act({ action: "state" }).then(function () { setTimeout(poll, wait); });
+}
+
+function begin() {
+  find("retry").hidden = true;
+  find("gate_text").textContent = "Waiting for root access. Allow it if your phone asks.";
+  act({ action: "sync" });
+}
+
+function save(id, action) {
+  var input = find(id);
+  act({ action: action, name: input.value.trim() }).then(function (done) {
+    if (!done) return;
+    if (id === "add") input.value = "";
+    input.blur();
+    saved();
+  });
+}
+
+function saved() {
+  notice = "Saved";
+  draw();
+  setTimeout(function () {
+    if (notice === "Saved") notice = "";
+    if (state) draw();
+  }, 2000);
+}
+
+find("retry").onclick = begin;
+find("count").oninput = count;
+find("scan").onclick = function () { act({ action: "sync" }); };
+find("make").onclick = function () { act({ action: "clone", name: find("source").value, count: Number(find("count").value) }); };
+find("prefix_save").onclick = function () { save("prefix", "prefix"); };
+find("add_save").onclick = function () { save("add", "add"); };
+find("webhook_save").onclick = function () {
+  act({ action: "webhook", name: find("webhook").value.trim(), minutes: Number(find("minutes").value) }).then(function (done) { if (done) saved(); });
+};
+["rejoin", "restart", "rest"].forEach(function (key) {
+  find(key + "_on").onclick = function () {
+    var changes = {};
+    changes[key] = !state.settings[key];
+    save_rejoin(changes);
+  };
+});
+["hours", "rest_minutes"].forEach(function (id) {
+  find(id).oninput = plan;
+  find(id).onchange = function () { save_rejoin({}); };
+});
+document.querySelectorAll("input[type=range]").forEach(function (item) {
+  var before;
+  item.onpointerdown = function () { before = item.value; };
+  item.onpointercancel = function () {
+    item.value = before;
+    item.oninput();
+  };
+});
+find("link_save").onclick = function () { save_rejoin({}).then(function (done) { if (done) saved(); }); };
+find("report").onclick = function () { act({ action: "report" }); };
+find("script_save").onclick = function () {
+  if (!find("script").value.trim()) return find("script").focus();
+  act({ action: "script", name: find("account").value.trim(), text: find("script").value }).then(function (done) {
+    if (!done) return;
+    find("account").value = find("script").value = "";
+    saved();
+  });
+};
+find("status_close").onclick = function () { notice = ""; draw(); };
+find("all").onclick = function () {
+  var stopping = state.resting !== null || state.packages.some(function (item) { return item.running; });
+  var names = state.packages.map(function (item) { return item.name; });
+  act({ action: stopping ? "stop" : "start", names: names });
+};
+find("headless").onclick = function () { act({ action: "headless", value: !state.settings.headless }); };
+["portrait", "landscape"].forEach(function (id) {
+  find(id).onclick = function () { act({ action: "landscape", value: id === "landscape" }); };
+});
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && state && state.opened) act({ action: "hide" });
+});
+document.querySelectorAll("nav button").forEach(function (item) {
+  item.onclick = function () {
+    document.querySelectorAll("nav button").forEach(function (other) {
+      other.removeAttribute("aria-current");
+      find(other.dataset.tab).hidden = other !== item;
+    });
+    item.setAttribute("aria-current", "page");
+    document.querySelector("main").scrollTop = 0;
+  };
+});
+document.onkeydown = function (event) { if (event.key === "Tab") document.body.className = "keys"; };
+begin();
+poll();
+watch();
+</script>
+</body>
+</html>
